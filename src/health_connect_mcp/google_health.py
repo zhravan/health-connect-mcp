@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from typing import Any
 from urllib.parse import quote
 
@@ -14,7 +14,7 @@ class GoogleHealthAPIError(RuntimeError):
 
 
 def _utc_midnight(value: date) -> str:
-    boundary = datetime.combine(value, time.min, tzinfo=timezone.utc)
+    boundary = datetime.combine(value, time.min, tzinfo=UTC)
     return boundary.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
