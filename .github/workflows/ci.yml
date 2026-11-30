@@ -30,3 +30,22 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+
+
+  cloudflare-worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Typecheck Cloudflare Worker
+        run: npm run typecheck
+      - name: Test Cloudflare Worker
+        run: npm test
