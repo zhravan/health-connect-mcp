@@ -44,7 +44,7 @@ jobs:
           node-version: "22"
           cache: npm
       - name: Install Node dependencies
-        run: npm ci
+        run: npm install
       - name: Typecheck Cloudflare Worker
         run: npm run typecheck
       - name: Test Cloudflare Worker
