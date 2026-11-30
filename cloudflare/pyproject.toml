@@ -1,0 +1,11 @@
+[project]
+name = "health-connect-mcp-worker"
+version = "0.1.0"
+description = "Cloudflare Python Worker deployment for Health Connect MCP"
+requires-python = ">=3.12"
+dependencies = [
+  "workers-py",
+]
+
+[tool.uv]
+package = false
