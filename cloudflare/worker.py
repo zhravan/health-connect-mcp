@@ -5,7 +5,7 @@ the MCP OAuth authorization-code + PKCE flow and encrypted token persistence
 are implemented and tested.
 """
 
-from workers import WorkerEntrypoint
+from workers import Response, WorkerEntrypoint
 
 
 class Default(WorkerEntrypoint):
@@ -48,5 +48,3 @@ class Default(WorkerEntrypoint):
             headers={"content-type": "application/json; charset=utf-8"},
         )
 
-
-from workers import Response
