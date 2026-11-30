@@ -13,12 +13,8 @@ class GoogleHealthAPIError(RuntimeError):
     """Safe, user-facing Google Health API error."""
 
 
-def _utc_boundary(value: date, *, end: bool = False) -> str:
-    boundary = datetime.combine(
-        value,
-        time.max if end else time.min,
-        tzinfo=timezone.utc,
-    )
+def _utc_midnight(value: date) -> str:
+    boundary = datetime.combine(value, time.min, tzinfo=timezone.utc)
     return boundary.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
@@ -31,22 +27,21 @@ def build_time_filter(metric: str, start_date: date, end_date: date) -> str:
     if field is None:
         raise ValueError(f"Unsupported metric: {metric}")
 
-    # Google Health API uses exclusive upper bounds. Use midnight at the
-    # beginning of the day after end_date to include the full end date.
-    upper = datetime.combine(
-        date.fromordinal(end_date.toordinal() + 1),
-        time.min,
-        tzinfo=timezone.utc,
-    ).isoformat(timespec="seconds").replace("+00:00", "Z")
+    # Google Health API uses an exclusive upper bound. The upper boundary is
+    # midnight on the day after end_date, so the complete end date is included.
+    day_after_end = date.fromordinal(end_date.toordinal() + 1)
 
-    if metric in {"daily-resting-heart-rate", "daily-heart-rate-variability",
-                  "daily-respiratory-rate"}:
+    if metric in {
+        "daily-resting-heart-rate",
+        "daily-heart-rate-variability",
+        "daily-respiratory-rate",
+        "exercise",
+    }:
         lower = start_date.isoformat()
-        upper = date.fromordinal(end_date.toordinal() + 1).isoformat()
-    elif metric == "exercise":
-        lower = start_date.isoformat()
+        upper = day_after_end.isoformat()
     else:
-        lower = _utc_boundary(start_date)
+        lower = _utc_midnight(start_date)
+        upper = _utc_midnight(day_after_end)
 
     return f'{field} >= "{lower}" AND {field} < "{upper}"'
 
@@ -106,10 +101,9 @@ class GoogleHealthClient:
             "filter": build_time_filter(metric, start_date, end_date),
         }
 
-        # Google documents that dataSourceFamily is not supported for sleep
-        # or nutrition data types. Omit it for those types; do not send an
-        # explicit all-sources/google-sources value.
-        if metric not in {"sleep", "nutrition-log"}:
+        # Google documents that source-family filtering is not supported for
+        # sleep or food data types. Omit the parameter for sleep.
+        if metric != "sleep":
             query["dataSourceFamily"] = self._settings.google_health_data_source_family
 
         points: list[dict[str, Any]] = []
@@ -131,7 +125,7 @@ class GoogleHealthClient:
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
             "data_source_family": (
-                None if metric in {"sleep", "nutrition-log"}
+                None if metric == "sleep"
                 else self._settings.google_health_data_source_family
             ),
             "data_points": points,
@@ -176,8 +170,6 @@ class GoogleHealthClient:
                 "for this account."
             )
         if response.is_error:
-            # Do not forward raw response bodies: Google errors can contain
-            # request metadata. Keep user-facing errors concise.
             raise GoogleHealthAPIError(
                 f"Google Health API returned HTTP {response.status_code}."
             )
