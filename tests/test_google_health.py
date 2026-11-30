@@ -33,6 +33,16 @@ def test_build_daily_filter_uses_civil_dates() -> None:
     )
 
 
+def test_build_exercise_filter_uses_civil_dates() -> None:
+    value = build_time_filter(
+        "exercise", date(2026, 11, 1), date(2026, 11, 2)
+    )
+    assert value == (
+        'exercise.interval.civil_start_time >= "2026-11-01" AND '
+        'exercise.interval.civil_start_time < "2026-11-03"'
+    )
+
+
 def test_build_filter_rejects_reversed_range() -> None:
     with pytest.raises(ValueError, match="end_date"):
         build_time_filter("steps", date(2026, 11, 2), date(2026, 11, 1))
