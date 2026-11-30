@@ -10,7 +10,6 @@ VITALS_SCOPE = (
     "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly"
 )
 SLEEP_SCOPE = "https://www.googleapis.com/auth/googlehealth.sleep.readonly"
-NUTRITION_SCOPE = "https://www.googleapis.com/auth/googlehealth.nutrition.readonly"
 
 METRIC_SCOPES = {
     "steps": ACTIVITY_SCOPE,
@@ -18,30 +17,30 @@ METRIC_SCOPES = {
     "active-energy-burned": ACTIVITY_SCOPE,
     "exercise": ACTIVITY_SCOPE,
     "heart-rate": VITALS_SCOPE,
+    "heart-rate-variability": VITALS_SCOPE,
     "daily-resting-heart-rate": VITALS_SCOPE,
     "daily-heart-rate-variability": VITALS_SCOPE,
     "oxygen-saturation": VITALS_SCOPE,
     "daily-respiratory-rate": VITALS_SCOPE,
     "weight": VITALS_SCOPE,
     "sleep": SLEEP_SCOPE,
-    "nutrition-log": NUTRITION_SCOPE,
 }
 
-# Google Health API data-point filter field names. These are the API's JSON
-# field names, not Health Connect Android SDK record names.
+# Google Health API filter field names are the API's JSON union-field names,
+# not the Health Connect Android SDK record class names.
 METRIC_FILTER_FIELDS = {
     "steps": "steps.interval.start_time",
     "distance": "distance.interval.start_time",
     "active-energy-burned": "activeEnergyBurned.interval.start_time",
     "exercise": "exercise.interval.civil_start_time",
     "heart-rate": "heartRate.sample_time.physical_time",
+    "heart-rate-variability": "heartRateVariability.sample_time.physical_time",
     "daily-resting-heart-rate": "dailyRestingHeartRate.date",
     "daily-heart-rate-variability": "dailyHeartRateVariability.date",
     "oxygen-saturation": "oxygenSaturation.sample_time.physical_time",
     "daily-respiratory-rate": "dailyRespiratoryRate.date",
     "weight": "weight.sample_time.physical_time",
     "sleep": "sleep.interval.end_time",
-    "nutrition-log": "nutritionLog.interval.start_time",
 }
 
 
@@ -71,12 +70,7 @@ class Settings(BaseSettings):
 
     @property
     def google_health_scopes(self) -> list[str]:
-        return [
-            ACTIVITY_SCOPE,
-            VITALS_SCOPE,
-            SLEEP_SCOPE,
-            NUTRITION_SCOPE,
-        ]
+        return [ACTIVITY_SCOPE, VITALS_SCOPE, SLEEP_SCOPE]
 
 
 @lru_cache
