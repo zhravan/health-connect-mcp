@@ -1,11 +1,13 @@
 name = "health-connect-mcp"
-main = "cloudflare/worker.py"
+main = "src/worker.ts"
 compatibility_date = "2026-11-30"
-compatibility_flags = ["python_workers", "python_shared_standard_library"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "healthhub-auth"
+database_id = "9ea765b0-242e-464b-89e4-893645cb8199"
+migrations_dir = "migrations"
 
 [vars]
-APP_ENV = "production"
-MCP_PUBLIC_ACCESS_ENABLED = "false"
-
-# Set the Cloudflare Workers subdomain in the dashboard or with:
-#   npx wrangler subdomain set <your-workers-subdomain>
+APP_BASE_URL = "https://health-connect-mcp.zhravann.workers.dev"
+GOOGLE_REDIRECT_URI = "https://health-connect-mcp.zhravann.workers.dev/oauth/google/callback"
