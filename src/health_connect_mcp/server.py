@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import date, timedelta
 from typing import Any
 
@@ -127,20 +128,18 @@ async def get_health_overview(
     start_date: str,
     end_date: str,
 ) -> dict[str, Any]:
-    """Fetch common activity, sleep, heart, HRV, and weight metrics for a period.
+    """Fetch daily-scale activity, sleep, resting heart, HRV, and weight metrics.
 
-    Missing or unsupported metric data is returned as an individual error;
-    one unavailable metric does not discard the other results.
+    Raw heart-rate samples can be very high volume, so use get_health_data with
+    a narrower range when intraday heart-rate detail is needed. Missing or
+    unsupported metric data is returned as an individual error.
     """
-    import asyncio
-
     start, end = _date_range(start_date, end_date)
     metrics = [
         "steps",
         "distance",
         "active-energy-burned",
         "sleep",
-        "heart-rate",
         "daily-resting-heart-rate",
         "daily-heart-rate-variability",
         "weight",
