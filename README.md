@@ -12,9 +12,9 @@ The intended experience is simple: connect this server to ChatGPT once, authoriz
 
 ## Important architecture decision
 
-This project integrates with the **cloud Google Health API** at `https://health.googleapis.com/v4`. It does not read the Android Health Connect database directly, and it does not require a companion Android application.
+This project integrates with the **cloud Google Health API** at https://health.googleapis.com/v4. It does not read the Android Health Connect database directly, and it does not require a companion Android application.
 
-Google documents the Google Health API as the next generation of the Fitbit Web API. Its `google-sources` data-source family includes first-party Google data, manually logged data, and data from Health Connect. Third-party app/device data is available only when that partner app actually shares it with Google Health and the relevant metric is exposed by the API.
+Google documents the Google Health API as the next generation of the Fitbit Web API. Its google-sources data-source family includes first-party Google data, manually logged data, and data from Health Connect. Third-party app/device data is available only when that partner app actually shares it with Google Health and the relevant metric is exposed by the API.
 
 **Do not assume every Health Connect record or every manufacturer-specific score is available through the Google Health API.** The first integration test must verify that the signed-in Google account can retrieve the user's actual NoiseFit/Noise REP records. Manufacturer-specific scores (for example, a proprietary recovery or effort score) may not map to a standard Google Health data type.
 
@@ -45,23 +45,21 @@ ChatGPT (web)
 
 No PostgreSQL and no copy of the user's health history are required. The server queries Google Health on demand. A small durable encrypted token store is still required to retain the Google refresh token and MCP authorization state; this is credential storage, not health-data storage.
 
-## Planned read-only tools
+## Implemented read-only tools
 
-- `health_connection_status` — verify Google account/API access and report enabled data capabilities.
-- `list_available_metrics` — list the metrics supported by this server and their Google OAuth scopes.
-- `get_health_data` — retrieve a metric for a date range, with source-family filtering where supported.
-- `get_daily_summary` — retrieve daily rollups for activity and other supported metrics.
-- `get_sleep_history` — retrieve sleep sessions (sleep has special source reconciliation/filtering behaviour).
-- `get_health_overview` — fetch a bounded set of common metrics for a period.
-- `compare_periods` — compare two periods using source data returned by Google Health.
+- health_connection_status — verify Google Health API access with a small read probe.
+- list_available_metrics — list the supported metrics and their Google OAuth scopes.
+- get_health_data — retrieve a metric for an inclusive date range.
+- get_sleep_history — retrieve sleep sessions without unsupported source-family filtering.
+- get_health_overview — fetch a bounded set of common metrics for a period.
 
-All tools are read-only. No write, update, or delete operations are exposed.
+No write, update, or delete operations are exposed.
 
 ## Google Health API data-source behaviour
 
-The default data source family is `users/me/dataSourceFamilies/all-sources`. For metrics where the caller has the required read-only scope, the connector should prefer `users/me/dataSourceFamilies/google-sources` to include Google first-party sources, manually logged data, and Health Connect data while excluding unrelated external source families.
+For most metrics, the connector requests users/me/dataSourceFamilies/google-sources to include Google first-party sources, manually logged data, and Health Connect data. This is a source-family selector, not a promise that every partner app publishes every metric.
 
-Google documents that source-family filtering is not supported for `sleep`, `food`, and `food-measurement-unit`; the connector must not send `dataSourceFamily` for those types. Sleep must be handled according to the Google API's sleep reconciliation guidance.
+Google documents that source-family filtering is not supported for sleep, food, and food-measurement-unit; the connector omits dataSourceFamily for sleep. Sleep-specific reconciliation behaviour will be added as the API integration is validated.
 
 ## Security and privacy
 
@@ -76,7 +74,9 @@ Google documents that source-family filtering is not supported for `sleep`, `foo
 
 ## Development status
 
-This repository was empty when implementation began. The first milestone is a working, read-only Google Health API client and MCP tools. ChatGPT-compatible OAuth and production deployment must be completed before exposing the server publicly.
+The repository was empty when implementation began. The first code milestone now includes the Google Health API client, read-only MCP tool definitions, and unit-test coverage for query construction and pagination.
+
+**The current server is a local development build using a manually supplied short-lived Google access token. ChatGPT-compatible OAuth, durable encrypted credential storage, and production deployment are not implemented yet. Do not expose this build publicly.**
 
 See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the staged plan.
 
@@ -84,20 +84,22 @@ See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the staged pl
 
 Requirements: Python 3.11+ and a Google Cloud project with the Google Health API enabled.
 
-1. Create a Google Cloud OAuth client for a web application.
-2. Configure the Google Health API and add only the read-only scopes required by the metrics you intend to query.
-3. Add your Google OAuth client credentials to a local `.env` file (never commit it).
-4. Install dependencies and run the server:
+1. Create a Google Cloud project and enable Google Health API.
+2. Create a Google OAuth client and grant the read-only scopes required by the metrics you want to test.
+3. Obtain a short-lived Google access token for local testing only. Do not paste it into GitHub or share it in chat.
+4. Copy .env.example to .env and set GOOGLE_HEALTH_DEV_ACCESS_TOKEN.
+5. Install and run:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-uvicorn health_connect_mcp.app:app --reload
+# Set GOOGLE_HEALTH_DEV_ACCESS_TOKEN in .env
+python -m health_connect_mcp.server
 ```
 
-The exact OAuth callback URL and MCP OAuth setup will be documented once the auth provider is wired into the server. Do not deploy with development authentication.
+The local MCP server binds to 127.0.0.1. It is intentionally not publicly reachable until MCP OAuth and Google token handoff are complete.
 
 ## License
 
