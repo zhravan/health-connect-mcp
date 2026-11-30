@@ -104,3 +104,10 @@ The local MCP server binds to 127.0.0.1. It is intentionally not publicly reacha
 ## License
 
 TBD.
+
+
+## Cloudflare infrastructure status (2026-11-30)
+
+A Cloudflare D1 database named `healthhub-auth` has been provisioned in APAC for OAuth client registrations, short-lived authorization state/codes, hashed MCP bearer tokens, and encrypted Google refresh tokens. The database schema has been initialized. It is intended to store credentials and authorization metadata only; health records remain queried on demand.
+
+The currently deployed Worker is still the fail-closed Python scaffold. The D1 database is not yet bound to that Worker, and the TypeScript OAuth/MCP implementation has not yet been deployed. Do not treat the service as ready for ChatGPT connection or public use.
